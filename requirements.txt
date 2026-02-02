@@ -1,0 +1,9 @@
+gymnasium[classic_control]
+torch
+numpy
+matplotlib
+pyyaml
+pandas
+streamlit
+plotly
+moviepy

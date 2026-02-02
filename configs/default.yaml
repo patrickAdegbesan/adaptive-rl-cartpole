@@ -1,0 +1,31 @@
+env:
+  id: "CartPole-v1"
+  render_mode: null
+
+agent:
+  gamma: 0.99
+  epsilon: 1.0
+  epsilon_min: 0.1       # Increased for lifelong exploration
+  epsilon_decay: 0.998
+  learning_rate: 0.0001    # Lowered for stable convergence
+  batch_size: 128
+  buffer_size: 100000
+  learn_every: 4
+  soft_update_tau: 0.0005   # More stable target updates
+  use_double_dqn: true
+  use_dueling: true
+  use_per: true
+  per_alpha: 0.6
+  per_beta_start: 0.4
+  per_beta_frames: 20000
+  fc1_units: 128
+  fc2_units: 128
+  normalize_state: true    # New feature
+
+training:
+  episodes: 1500
+  max_steps: 500
+  target_score: 195.0
+  log_freq: 20
+  save_freq: 100
+  warmup_steps: 500        # Steps before learning starts
