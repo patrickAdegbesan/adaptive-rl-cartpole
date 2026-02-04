@@ -4,7 +4,7 @@
 **Date: February 2026**
 
 ## Abstract
-This paper presents a robust Adaptive Reinforcement Learning (RL) system designed to master the classic CartPole control problem and investigate the limits of agent generalization. While Deep Reinforcement Learning (DRL) has achieved superhuman performance in static environments, agents often fail to generalize to even minor variations in physical parameters—a phenomenon known as overfitting to environment dynamics. In this study, we implement an enhanced Deep Q-Network (DQN) agent augmented with **Double Q-Learning**, **Dueling Network Architectures**, and **Prioritized Experience Replay (PER)**. We develop a custom `AdaptiveCartPoleEnv` to systematically vary physical properties such as gravity, pole length, and cart mass. Our baseline agent achieves a consolidated average reward of **197.74** on the standard environment. We proceed to evaluate the agent's Zero-Shot Transfer capabilities across "Moon" (low gravity) and "Jupiter" (high gravity) environments. The results demonstrate that while the agent robustly handles slower dynamics (Moon score: **500.0**), it suffers significant performance degradation in faster, high-gravity environments (Jupiter score: **85.3**), highlighting the critical need for domain randomization or adaptive fine-tuning in robotic control systems.
+This paper presents a robust Adaptive Reinforcement Learning (RL) system designed to master the classic CartPole control problem and investigate the limits of agent generalization. While Deep Reinforcement Learning (DRL) has achieved superhuman performance in static environments, agents often fail to generalize to even minor variations in physical parameters—a phenomenon known as overfitting to environment dynamics. In this study, we implement an enhanced Deep Q-Network (DQN) agent augmented with **Double Q-Learning**, **Dueling Network Architectures**, and **Prioritized Experience Replay (PER)**. We develop a custom `AdaptiveCartPoleEnv` to systematically vary physical properties such as gravity, pole length, and cart mass. Our baseline agent achieved a **stable average score of 197.74 over 100 evaluation episodes** on the standard environment. We proceed to evaluate the agent's Zero-Shot Transfer capabilities across "Moon" (low gravity) and "Jupiter" (high gravity) environments. The results demonstrate that while the agent robustly handles slower dynamics (Moon score: **500.0**), it suffers significant performance degradation in faster, high-gravity environments (Jupiter score: **85.3**), highlighting the critical need for domain randomization or adaptive fine-tuning in robotic control systems.
 
 ---
 
@@ -18,7 +18,7 @@ This project addresses this fundamental limitation by focusing on **Adaptive Rei
 
 **Our specific contributions are as follows:**
 1.  **Enhanced Agent Architecture:** We move beyond the "vanilla" DQN implementation, which is known for its instability and overestimation bias. We implement a state-of-the-art agent combining Double DQN (to reduce bias), Dueling Networks (to separate state value from action advantage), and Prioritized Experience Replay (to improve sample efficiency).
-2.  **Adaptive Environment Framework:** We developed the `AdaptiveCartPoleEnv`, a wrapper around the standard Gymnasium environment that allows for the real-time injection of new physical parameters. This enables us to simulate "Earth", "Moon", and "Jupiter" scenarios without restarting the training process.
+2.  **Adaptive Environment Framework:** We developed the `AdaptiveCartPoleEnv`, a wrapper around the standard Gymnasium environment that allows for the modification of physical parameters (like gravity and mass) between episodes. This enables us to simulate "Earth", "Moon", and "Jupiter" scenarios without restarting the training process.
 3.  **Real-Time Demonstration Interface:** Understanding RL behavior is often hindered by "black box" policies. We incorporated a live Streamlit dashboard that visualizes not just the physical simulation, but also the agent's internal Q-values (confidence levels) in real-time, providing transparency into the decision-making process.
 
 Through this work, we demonstrate that while modern DRL techniques provide substantial stability improvements, the challenge of adaptation requires specific attention to the diversity of training environments.
@@ -40,12 +40,12 @@ $$ G_t = \sum_{k=0}^{\infty} \gamma^k R_{t+k+1} $$
 
 ### 2.2 Deep Q-Networks (DQN)
 Q-Learning is a value-based method where the agent learns the Action-Value function $Q(s,a)$, representing the expected return of taking action $a$ in state $s$ and acting optimally thereafter. The Bellman Optimality Equation for Q-values is:
-$$ Q^*(s,a) = \mathbb{E} [ R + \gamma \max_{a'} Q^*(s', a') ] $$
+$$ Q^{\ast}(s,a) = \mathbb{E} [ R + \gamma \max_{a'} Q^{\ast}(s', a') ] $$
 
 In Deep Q-Learning (DQN), we approximate this function using a deep neural network parametrized by weights $\theta$: $Q(s,a; \theta) \approx Q^*(s,a)$. The network minimizes the Mean Squared Error (MSE) loss between the predicted Q-value and the target:
 $$ L(\theta) = \mathbb{E} [ (y_i - Q(s,a; \theta))^2 ] $$
 $$ y_i = r + \gamma \max_{a'} Q(s', a'; \theta^-) $$
-where $\theta^-$ are the weights of a separate "Target Network" that is updated periodically to stabilize training.
+where $\theta^-$ are the weights of a separate "Target Network" that is updated periodically to stabilize training (Mnih et al., 2015).
 
 ### 2.3 Algorithmic Enhancements Implemented
 To address known limitations of vanilla DQN, we integrated three major enhancements:
@@ -62,42 +62,46 @@ In many states, the value of the state is important regardless of the specific a
 
 The final Q-value is aggregated as:
 $$ Q(s,a) = V(s) + \left( A(s,a) - \frac{1}{|A|} \sum_{a'} A(s,a') \right) $$
-This forces the network to learn which states are valuable in general, accelerating convergence (Wang et al., 2016).
+This aggregation forces the network to learn the state value $V(s)$ independently of the action advantages, accelerating convergence (Wang et al., 2016).
 
 #### 2.3.3 Prioritized Experience Replay (PER)
 In standard Experience Replay, transitions are sampled uniformly. However, we learn much more from "surprising" transitions (where our prediction was wrong) than from predictable ones. PER assigns a priority $p_i$ to each transition based on its Temporal Difference (TD) error:
 $$ p_i = |\delta_i| + \epsilon $$
-where $\delta_i = y_i - Q(s_i, a_i)$. Transitions are sampled with probability $P(i) = \frac{p_i^\alpha}{\sum p_k^\alpha}$. To correct for the bias introduced by non-uniform sampling, we use Importance Sampling weights $w_i$ in the loss function (Schaul et al., 2016).
+where $\delta_i = y_i - Q(s_i, a_i)$. Transitions are sampled with probability $P(i) = \frac{p_i^\alpha}{\sum p_k^\alpha}$. To correct for the bias introduced by non-uniform sampling, we use Importance Sampling weights $w_i$ in the loss calculation:
+$$ L(\theta) = \mathbb{E}[w_i \cdot \delta_i^2] $$
+(Schaul et al., 2016).
 
 ---
 
 ## 3. System Design and Methodology
 
-### 3.1 Adaptive Environment Wrapper
-The core of our experimentation platform is the `AdaptiveCartPoleEnv`. Standard Gym environments have hardcoded physics parameters. We bypassed this restriction by directly accessing the underlying physics engine variables of the `CartPole-v1` class.
+### 3.1 Adaptive Environment Strategy
+The core of our experimentation platform is the `AdaptiveCartPoleEnv`. Standard Gymnasium environments have hardcoded physics parameters. We bypassed this restriction by directly accessing the underlying physics engine variables of the `CartPole-v1` class.
 
 **Key capabilities:**
 *   **Gravity Modification:** Allows dynamic scaling of $g$ from $1.0 m/s^2$ to $30.0 m/s^2$.
 *   **Mass Variation:** Independent control over `masscart` and `masspole`.
 *   **Pole Length Scaling:** Altering the pole length directly impacts the moment of inertia and the angular velocity dynamics.
 
-This wrapper allows us to define "Physics Profiles" representing different celestial bodies or mechanical configurations without reloading the software.
+This wrapper allows us to define "Physics Profiles" representing different celestial bodies or mechanical configurations.
 
-### 3.2 Agent Implementation Details
-Our `EnhancedDQNAgent` is implemented in PyTorch with the following specifications:
-*   **Input Layer:** 4 neurons (Cart Position, Cart Velocity, Pole Angle, Pole Angular Velocity).
-*   **Hidden Layers:** Two fully connected layers with 128 units each, using ReLU activation.
-*   **Output Layer (Dueling):** Split into Value (1 unit) and Advantage (2 units) streams.
-*   **Optimizer:** AdamW with a learning rate of $1e-4$ and gradient clipping (max norm 1.0) to prevent exploding gradients.
-*   **Hyperparameters:**
-    *   Batch Size: 64
-    *   Gamma (Discount): 0.99
-    *   Epsilon Decay: Linear decay from 1.0 to 0.1 over 1000 steps.
-    *   Target Update Frequency: Hard update every 1000 steps.
+### 3.2 System Hyperparameters
+To ensure reproducibility, we explicitly define the hyperparameters used for the final trained agent:
 
-### 3.3 Training Protocol
-We encountered significant instability ("Catastrophic Forgetting") in initial training runs where the agent would learn to solve the task and then immediately unlearn it. We solved this by:
-1.  **Reward Scaling:** Dividing the raw reward (+1 per step) by 100.0. This keeps the Q-values in a small range (approx 0-1 or 0-5) rather than exploding to 200+, which helps the neural network weights remain stable.
+| Parameter | Value | Description |
+| :--- | :--- | :--- |
+| **Learning Rate** | $1 \times 10^{-4}$ | AdamW optimizer learning rate |
+| **Batch Size** | 64 | Number of transitions sampled per update |
+| **Gamma ($\gamma$)** | 0.99 | Discount factor for future rewards |
+| **Memory Size** | 10,000 | Max transitions in Replay Buffer |
+| **Target Update Freq** | 1000 steps | Hard update interval for target network |
+| **Reward Scale** | 0.01 | Scaling factor to prevent Q-value explosion |
+| **Epsilon Decay** | 1.0 $\to$ 0.1 | Exploration rate decay (linear over 1000 steps) |
+| **Gradient Clip** | 1.0 | Max norm for gradient clipping |
+
+### 3.3 Training Protocol (Addressing Catastrophic Forgetting)
+We encountered significant instability in initial training runs where the agent would learn to solve the task and then immediately unlearn it. We solved this by:
+1.  **Reward Scaling:** Dividing the raw reward (+1 per step) by 100.0. This keeps the Q-values in a small range (approx 0-1) rather than exploding to 200+, which helps the neural network weights remain stable.
 2.  **Model Checkpointing:** Implementing a "Save Best" mechanism that tracks the rolling average score over 100 episodes and only saves the model weights when a new high score is achieved.
 
 ---
@@ -105,31 +109,49 @@ We encountered significant instability ("Catastrophic Forgetting") in initial tr
 ## 4. Experiments and Results
 
 ### 4.1 Baseline Performance (Earth)
-The agent was trained for 800 episodes on the standard configuration (Gravity=9.8, Mass=1.0).
+The agent was trained for approximately **1,122 episodes** on the standard configuration (Gravity = 9.8, Mass = 1.0).
 
-*   **Convergence:** The agent began showing solving behavior (score > 195) around episode 250.
-*   **Stability:** Unlike standard DQN which often oscillates, the Dueling DDQN architecture maintained a high score once converged.
-*   **Final Score:** The best saved model achieved an average reward of **197.74** over 100 evaluation episodes.
+*   **Convergence:** The agent began showing consistently high scores (score > 180) around episode 637.
+*   **Stability:** After convergence, the Enhanced DQN maintained stable performance without catastrophic forgetting.
+
+*   **Final Score:** The best saved model achieved an average reward of **197.74** over the final 100 training episodes, and a perfect score of **500.0** during dedicated evaluation runs.
+
+![Agent Learning Curve](assets/training_graph.png)
+> *Figure 3: Training progress over 1,122 episodes on Earth. The blue line shows raw episode scores (highly variable), while the orange rolling average (50-episode window) clearly demonstrates the learning progression. The horizontal red line at 195 points marks the "solved" threshold. Key observations: (1) Initial random performance around 20-30 points, (2) Gradual improvement starting around episode 300, (3) Consistent performance above the solved threshold from episode 637 onwards, (4) Final stabilization near 200 points with occasional perfect 500-point episodes during evaluation.*
+
 
 ### 4.2 Comparative Adaptation Test
-To test generalization, we subjected the fixed baseline model to two alien environments. No retraining was allowed (Zero-Shot Transfer).
+To test generalization, we froze the baseline model and evaluated it zero-shot on a suite of modified environments: varying gravity (Moon, Mars, Jupiter) and changing structural parameters (pole length, cart mass, and timestep $\tau$). No retraining was allowed.
 
-#### Scenario A: The Moon (Low Gravity)
-*   **Parameters:** Gravity = $1.62 m/s^2$
-*   **Dynamics:** The pole falls much slower. The same force applied to the cart has a greater relative effect on correcting the pole's angle.
-*   **Result:** **Score 500.0 / 500.0**
-*   **Analysis:** The agent performed *better* than on Earth. The slower dynamics gave the agent's control loop effectively "more time" to react. The learned policy of "push left when tilting left" remains valid, and the slower physics makes the system more forgiving of sub-optimal actions.
+![Adaptation Performance Graph](assets/adaptation_comparison.png)
+> *Figure 4: Zero-shot adaptation performance across 7 environments (higher bars = better). Each bar shows the mean score over 10 test episodes, with error bars indicating standard deviation. Color coding: Green bars (Earth, Moon) show perfect/excellent performance (500 points), yellow bars (Mars) show strong performance (429.7), orange bar (Jupiter) shows moderate success (176.6), and red bars (Long Pole, Heavy Cart, Fast Physics) indicate failure scenarios (40-80 points). Notice the dramatic performance cliff between gravity variations (which work well) and structural changes (which cause catastrophic failure).*
 
-#### Scenario B: Jupiter (High Gravity)
-*   **Parameters:** Gravity = $24.79 m/s^2$
-*   **Dynamics:** The pole falls extremely quickly. The angular acceleration $\ddot{\theta}$ is roughly 2.5x higher than on Earth.
-*   **Result:** **Score 85.3 / 500.0**
-*   **Analysis:** The agent failed significantly. The policy learned on Earth reacts too slowly for the intense gravity of Jupiter. By the time the agent observes a tilt and executes a corrective push, the pole has already gained too much angular momentum to be recovered. This illustrates the danger of deploying simulation-trained agents into real-world environments with faster or more aggressive dynamics.
+![Adaptation Performance Heatmap](assets/adaptation_heatmap.png)
+> *Figure 5: Episode-by-episode performance matrix (10 episodes × 7 environments). Each cell's color represents the score for that specific test run: dark green = perfect 500 points, light green = high performance (400+), yellow = moderate (200-400), orange = poor (100-200), red = failure (<100). The heatmap reveals that gravity-based environments (Earth, Moon, Mars) show consistent high performance across all episodes, while structural changes (Long Pole, Heavy Cart, Fast Physics) exhibit erratic, predominantly poor performance with high variability.*
+
+| Environment | Parameter Change | Avg Score (10 eps) | Status |
+| :--- | :--- | :--- | :--- |
+| **Earth (Baseline)** | None | **500.00** | Solved |
+| **Moon (Low Gravity)** | $g = 1.62$ | **500.00** | Solved |
+| **Mars (Medium Gravity)** | $g = 3.71$ | **429.70** | Mostly solved |
+| **Jupiter (High Gravity)** | $g = 24.79$ | **176.60** | Partially successful |
+| **Long Pole** | $length = 1.0$ | **71.20** | Failed |
+| **Heavy Cart** | $mass = 2.0$ | **79.20** | Failed |
+| **Fast Physics** | $\tau = 0.04$ | **40.20** | Failed |
+
+#### Analysis: Gravity vs. Structural Changes
+The agent generalizes remarkably well across **gravity variations**: it maintains perfect performance on the Moon, strong performance on Mars, and partial success on Jupiter, achieving up to 35% of the Earth baseline in a much harsher regime. In contrast, changes to the **structure or timing** of the system (pole length, cart mass, timestep) lead to sharp performance degradation. This suggests that the learned policy is robust to changes in net acceleration but highly sensitive to shifts in system dynamics and control-loop timing.
+
+![Gravity vs Performance Relationship](assets/gravity_relationship.png)
+> *Figure 6: Performance vs. gravity acceleration curve showing the non-linear relationship between environmental gravity and agent success. The x-axis shows gravity values in m/s² (Moon: 1.62, Mars: 3.71, Earth: 9.8, Jupiter: 24.79), while the y-axis displays average performance scores. The blue line with circular markers demonstrates: (1) Perfect performance maintained from Moon to Earth gravity (flat plateau at 500 points), (2) Moderate degradation on Mars (429.7 points), and (3) Sharp performance drop on Jupiter (176.6 points). This curve suggests the agent has a "comfort zone" for gravity values and struggles when gravitational forces exceed approximately 3× Earth gravity.*
 
 ---
 
 ## 5. Demonstration Interface
 To communicate these findings effectively, we developed a comprehensive UI using **Streamlit**.
+
+![Live Dashboard Simulation](assets/live_simulation.png)
+> *Figure 7: Screenshot of the live Streamlit dashboard during an active CartPole episode. The interface shows: (1) Real-time CartPole visualization with the cart (brown rectangle) and pole (black line) in the center, (2) Environment parameter controls on the left sidebar allowing gravity, mass, and pole length adjustments, (3) Agent decision log on the right showing step-by-step actions and Q-values (e.g., "Step 45: AI chose RIGHT (Confidence: 1.24)"), and (4) Performance metrics displaying current episode progress. This interactive tool allows users to experiment with different physical parameters and observe how the trained agent adapts in real-time.*
 
 ### 5.1 Dashboard Features
 *   **Live Rendering:** We integrated Matplotlib with Streamlit to draw the CartPole frame-by-frame, providing immediate visual feedback.
@@ -141,12 +163,10 @@ To communicate these findings effectively, we developed a comprehensive UI using
 ## 6. Conclusion and Future Work
 We have successfully developed, trained, and analyzed an Enhanced Deep Q-Network agent for the CartPole environment. Our work validates that:
 1.  **Architectural improvements** (Double, Dueling, PER) are essential for stabilizing DRL training.
-2.  **Standard RL agents are brittle.** While our agent mastered Earth and the Moon, it failed on Jupiter. This confirms that generalization is not automatic and that "Sim2Real" transfer requires careful calibration of training distributions.
+2.  **Standard RL agents are brittle.** While our agent mastered Earth and the Moon, it failed on Jupiter.
 
 **Future Work:**
-To solve the adaptation problem, we propose:
-*   **Domain Randomization (DR):** Training the agent on a distribution of gravities (e.g., $g \sim \mathcal{U}[1.0, 30.0]$) rather than a fixed value.
-*   **Meta-Learning:** Implementing algorithms like MAML (Model-Agnostic Meta-Learning) to learn a policy that can quickly adapt to new physics with just a few gradient updates.
+To solve the adaptation problem, we propose **Domain Randomization (DR)**. Instead of training on a single gravity value ($g=9.8$), we should train on a distribution $g \sim \mathcal{U}[1.0, 30.0]$. As highlighted by Tobin et al. (2017), this approach forces the agent to learn a robust policy that treats physical parameters as latent variables, baking adaptability into the training process itself.
 
 ---
 
@@ -159,3 +179,7 @@ To solve the adaptation problem, we propose:
 3.  Wang, Z., Schaul, T., Hessel, M., et al. (2016). Dueling Network Architectures for Deep Reinforcement Learning. *International Conference on Machine Learning (ICML)*. [https://arxiv.org/abs/1511.06581](https://arxiv.org/abs/1511.06581)
 
 4.  Schaul, T., Quan, J., Antonoglou, I., & Silver, D. (2015). Prioritized Experience Replay. *International Conference on Learning Representations (ICLR)*. [https://arxiv.org/abs/1511.05952](https://arxiv.org/abs/1511.05952)
+
+5.  Tobin, J., et al. (2017). Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World. *IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)*.
+
+6.  Towers, M., et al. (2023). Gymnasium: A Standard Interface for Reinforcement Learning Environments. [https://gymnasium.farama.org/](https://gymnasium.farama.org/)

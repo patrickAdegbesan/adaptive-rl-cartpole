@@ -1,0 +1,160 @@
+{
+  "baseline": {
+    "variation": "Earth (Baseline)",
+    "params": {},
+    "zero_shot_score": 500.0,
+    "zero_shot_std": 0.0,
+    "zero_shot_success_rate": 1.0,
+    "individual_scores": [
+      500.0,
+      500.0,
+      500.0,
+      500.0,
+      500.0,
+      500.0,
+      500.0,
+      500.0,
+      500.0,
+      500.0
+    ]
+  },
+  "adaptations": [
+    {
+      "variation": "Moon (Low Gravity)",
+      "params": {
+        "gravity": 1.62
+      },
+      "zero_shot_score": 500.0,
+      "zero_shot_std": 0.0,
+      "zero_shot_success_rate": 1.0,
+      "individual_scores": [
+        500.0,
+        500.0,
+        500.0,
+        500.0,
+        500.0,
+        500.0,
+        500.0,
+        500.0,
+        500.0,
+        500.0
+      ],
+      "description": "Low gravity environment (1/6th of Earth)"
+    },
+    {
+      "variation": "Jupiter (High Gravity)",
+      "params": {
+        "gravity": 24.79
+      },
+      "zero_shot_score": 176.6,
+      "zero_shot_std": 127.77339316148725,
+      "zero_shot_success_rate": 0.3,
+      "individual_scores": [
+        249.0,
+        500.0,
+        128.0,
+        105.0,
+        53.0,
+        138.0,
+        112.0,
+        148.0,
+        57.0,
+        276.0
+      ],
+      "description": "High gravity environment (2.5x Earth)"
+    },
+    {
+      "variation": "Mars (Medium Gravity)",
+      "params": {
+        "gravity": 3.71
+      },
+      "zero_shot_score": 429.7,
+      "zero_shot_std": 140.6001778092759,
+      "zero_shot_success_rate": 0.8,
+      "individual_scores": [
+        149.0,
+        148.0,
+        500.0,
+        500.0,
+        500.0,
+        500.0,
+        500.0,
+        500.0,
+        500.0,
+        500.0
+      ],
+      "description": "Medium-low gravity (38% of Earth)"
+    },
+    {
+      "variation": "Long Pole",
+      "params": {
+        "length": 1.0
+      },
+      "zero_shot_score": 71.2,
+      "zero_shot_std": 54.423891812328165,
+      "zero_shot_success_rate": 0.1,
+      "individual_scores": [
+        125.0,
+        93.0,
+        33.0,
+        46.0,
+        56.0,
+        15.0,
+        44.0,
+        33.0,
+        60.0,
+        207.0
+      ],
+      "description": "Doubled pole length (affects momentum)"
+    },
+    {
+      "variation": "Heavy Cart",
+      "params": {
+        "masscart": 2.0
+      },
+      "zero_shot_score": 79.2,
+      "zero_shot_std": 63.645581150618774,
+      "zero_shot_success_rate": 0.1,
+      "individual_scores": [
+        19.0,
+        21.0,
+        20.0,
+        129.0,
+        24.0,
+        48.0,
+        55.0,
+        203.0,
+        159.0,
+        114.0
+      ],
+      "description": "Doubled cart mass (affects acceleration)"
+    },
+    {
+      "variation": "Fast Physics",
+      "params": {
+        "tau": 0.04
+      },
+      "zero_shot_score": 40.2,
+      "zero_shot_std": 30.29125286283154,
+      "zero_shot_success_rate": 0.0,
+      "individual_scores": [
+        24.0,
+        112.0,
+        10.0,
+        10.0,
+        32.0,
+        61.0,
+        38.0,
+        25.0,
+        69.0,
+        21.0
+      ],
+      "description": "Doubled timestep (control loop latency)"
+    }
+  ],
+  "metadata": {
+    "model_path": "data/models/baseline_model_best.pth",
+    "test_episodes_per_scenario": 10,
+    "max_steps_per_episode": 500
+  }
+}

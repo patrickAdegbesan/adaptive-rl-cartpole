@@ -33,15 +33,46 @@ This project implements an adaptive Reinforcement Learning (RL) agent capable of
 ## Usage
 
 ### 1. Train Baseline Agent
-Train the enhanced DQN on the standard environment.
+Train the enhanced DQN on the standard CartPole environment.
 ```bash
 python src/experiments/train_baseline.py
 ```
 
+This produces:
+- `data/models/baseline_model_best.pth` – best performing agent
+- `data/models/baseline_model_final.pth` – final weights after training
+- `data/results/training_scores.npy` – per‑episode rewards (∼1,122 episodes)
+
 ### 2. Run Adaptation Experiments
-Execute zero-shot transfer and fine-tuning experiments.
+
+#### a) Zero‑shot adaptation (gravity + physics variations)
 ```bash
-python src/experiments/run_adaptation.py
+python run_complete_adaptation_tests.py
+```
+Outputs:
+- `data/results/adaptation_results_complete.json` – Moon, Mars, Jupiter, Long Pole, Heavy Cart, Fast Physics
+
+To visualize these results:
+```bash
+python scripts/plot_training.py
+python scripts/plot_adaptation_complete.py
+```
+Plots are saved to `docs/assets/`:
+- `training_graph.png`
+- `adaptation_comparison.png`
+- `adaptation_heatmap.png`
+- `gravity_relationship.png`
+
+#### b) Fine‑tuning vs. training from scratch (legacy experiment)
+```bash
+python -m src.experiments.run_adaptation
+```
+Outputs:
+- `data/results/adaptation_results.json` – fine‑tune and scratch recovery statistics
+
+You can visualize this with:
+```bash
+python src/evaluation/visualizer.py
 ```
 
 ### 3. Record Demo Video
@@ -50,17 +81,19 @@ Record a video of the agent adapting to parameter changes.
 python src/evaluation/record_demo.py
 ```
 
-### 4. Generate Visualizations
-Create learning curves and comparison plots.
+### 4. Interactive UI (optional)
+Launch the Streamlit dashboard to inspect the agent live:
 ```bash
-python src/evaluation/visualizer.py
+streamlit run ui/enhanced_app.py
 ```
 
 ## Results
-Results are saved in `data/results/`.
-- `training_scores.npy`: Baseline training scores.
-- `adaptation_results.json`: Metrics from adaptation experiments.
-- `*.png`: Visualization plots.
+Canonical result files live in `data/results/`:
+- `training_scores.npy` – baseline training curve
+- `adaptation_results_complete.json` – zero‑shot adaptation suite (7 scenarios)
+- `adaptation_results.json` – fine‑tuning vs. scratch recovery (legacy, but up to date)
+
+Graphs for the report are in `docs/assets/`.
 
 ## Paper
 The full academic paper is available in [docs/paper.md](docs/paper.md).
