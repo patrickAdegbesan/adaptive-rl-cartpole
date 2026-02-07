@@ -277,6 +277,23 @@ with main_col1:
     simulation_placeholder = st.empty()
     status_placeholder = st.empty()
     
+    # Manual control buttons (shown when manual mode is active)
+    if manual_mode:
+        st.markdown("### 🎮 Manual Controls")
+        col_left, col_center, col_right = st.columns([1, 1, 1])
+        with col_left:
+            left_pressed = st.button("⬅️ Push LEFT", use_container_width=True, key="manual_left")
+        with col_center:
+            st.markdown("<div style='text-align: center; padding-top: 8px;'>Choose your move!</div>", unsafe_allow_html=True)
+        with col_right:
+            right_pressed = st.button("➡️ Push RIGHT", use_container_width=True, key="manual_right")
+        
+        # Store manual action in session state
+        if left_pressed:
+            st.session_state.manual_action = 0
+        elif right_pressed:
+            st.session_state.manual_action = 1
+    
     # Run Episode Button
     if st.button("▶️ Run Episode", type="primary"):
         if st.session_state.agent is None:
@@ -308,9 +325,18 @@ with main_col1:
             from io import BytesIO
             
             while not done and steps < 500:
-                # Get action from agent
-                action = st.session_state.agent.act(state, eps=0.0)
-                q_values = st.session_state.agent.get_q_values(state)
+                # Get action from agent or manual control
+                if manual_mode:
+                    # In manual mode, use a simple heuristic or let user control via buttons
+                    # For now, use a simple angle-based policy as placeholder
+                    action = 1 if state[2] > 0 else 0  # Simple: move right if pole leaning right
+                    q_values = [0, 0]  # Placeholder
+                    
+                    # Note: Real-time button control in Streamlit is limited
+                    # This is a simplified version for demonstration
+                else:
+                    action = st.session_state.agent.act(state, eps=0.0)
+                    q_values = st.session_state.agent.get_q_values(state)
                 
                 # Render CartPole visualization every 5 steps
                 if render_mode and steps % 5 == 0:
