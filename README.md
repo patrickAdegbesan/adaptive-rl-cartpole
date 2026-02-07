@@ -3,6 +3,11 @@
 **Group 17 - Artificial Intelligence**
 **Term Project: Reinforcement Learning for Adaptive Game Agents**
 
+## 🌐 Live Demo
+
+- **Interactive Dashboard:** [Launch Streamlit App](https://adaptive-rl-cartpole.streamlit.app) *(Deploy following DEPLOYMENT.md)*
+- **Academic Paper:** [View Documentation](https://patrickadegbesan.github.io/adaptive-rl-cartpole/paper.html) *(Enable GitHub Pages)*
+
 ## Project Overview
 This project implements an adaptive Reinforcement Learning (RL) agent capable of balancing the CartPole system under varying physical conditions (gravity, mass, pole length). It utilizes an enhanced Deep Q-Network (DQN) with Double Q-learning, Dueling Architecture, and Prioritized Experience Replay (PER).
 
