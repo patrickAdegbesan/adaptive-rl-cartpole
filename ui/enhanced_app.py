@@ -324,6 +324,9 @@ with main_col1:
             import matplotlib.patches as patches
             from io import BytesIO
             
+            # Create progress bar for real-time updates
+            progress_bar = st.progress(0)
+            
             while not done and steps < 500:
                 # Get action from agent or manual control
                 if manual_mode:
@@ -338,8 +341,11 @@ with main_col1:
                     action = st.session_state.agent.act(state, eps=0.0)
                     q_values = st.session_state.agent.get_q_values(state)
                 
-                # Render CartPole visualization every 5 steps
-                if render_mode and steps % 5 == 0:
+                # Render CartPole visualization every 1 step for smooth animation
+                if render_mode:
+                    # Update progress bar
+                    progress_bar.progress(min(steps / 500, 1.0))
+                    
                     fig, ax = plt.subplots(figsize=(10, 6))
                     ax.set_xlim(-2.5, 2.5)
                     ax.set_ylim(-0.5, 2.5)
@@ -386,8 +392,11 @@ with main_col1:
                     plt.close(fig)
                     buf.seek(0)
                     
-                    # Display in placeholder
+                    # Display in placeholder with immediate update
                     simulation_placeholder.image(buf, use_container_width=True)
+                    
+                    # Force a small delay to allow UI update
+                    time.sleep(0.05)
                 
                 # Log AI decision every 50 steps
                 if steps % 50 == 0:
@@ -405,9 +414,9 @@ with main_col1:
                 total_reward += reward
                 state = next_state
                 steps += 1
-                
-                # Small delay for visualization
-                time.sleep(0.01 * (100 - sim_speed) / 100)
+            
+            # Clear progress bar when done
+            progress_bar.empty()
             
             # Episode complete
             st.session_state.history.append({
